@@ -1,97 +1,98 @@
 const scene = document.querySelector('a-scene');
-const catTarget = document.querySelector('#cat-target');
-const itemTarget = document.querySelector('#item-target');
-const dogTarget = document.querySelector('#dog-target');
-const catMotion = document.querySelector('#cat-motion');
-const powerRing = document.querySelector('#power-ring');
-const catStatus = document.querySelector('#cat-status');
-const itemStatus = document.querySelector('#item-status');
-const dogStatus = document.querySelector('#dog-status');
 const message = document.querySelector('#message');
 
-const demoMode = new URLSearchParams(location.search).has('demo');
-// เก็บสถานะการ์ดแยกกัน ทำให้ส่องใบไหนก่อนก็ได้
 const state = { catSeen: false, itemSeen: false, dogSeen: false };
-let powered = false;
+const power = { cat: false, dog: false };
+
+const animals = {
+    cat: {
+        motion: document.querySelector('#cat-motion'),
+        ring: document.querySelector('#power-ring')
+    },
+    dog: {
+        motion: document.querySelector('#dog-motion'),
+        ring: document.querySelector('#dog-power-ring')
+    }
+};
 
 function shouldPowerCat() {
-    // TODO: แก้บรรทัด return false ด้านล่าง ให้ตรวจ state.catSeen และ state.itemSeen ด้วย &&
-    // ให้คืน true เฉพาะเมื่อทั้งสองค่าเป็น true พร้อมกัน ถ้าหายไปหนึ่งใบต้องคืน false
-    if (state.catSeen && state.itemSeen) {
-        return true;
+    return state.catSeen && state.itemSeen;
+}
+
+function shouldPowerDog() {
+    return state.dogSeen && state.itemSeen;
+}
+
+function setPower(animal, nextPowered) {
+    if (power[animal] === nextPowered) return;
+    power[animal] = nextPowered;
+    const { motion, ring } = animals[animal];
+    ring.setAttribute('visible', nextPowered);
+
+    if (nextPowered) {
+        motion.setAttribute('animation__power', {
+            property: 'position',
+            from: '0 0 0',
+            to: '0 0.12 0',
+            dur: 420,
+            dir: 'alternate',
+            loop: true,
+            easing: 'easeInOutSine'
+        });
     } else {
-        return false;
+        motion.removeAttribute('animation__power');
+        motion.setAttribute('position', '0 0 0');
     }
 }
 
 function render() {
-    // หน้าเดโม (?demo) ใช้เงื่อนไขที่เตรียมไว้ URL ปกติเรียก shouldPowerCat() ที่นิสิตเติม
-    const nextPowered = demoMode ? state.catSeen && state.itemSeen : shouldPowerCat();
-    catStatus.textContent = state.catSeen ? 'พบแล้ว' : 'ยังไม่พบ';
-    dogStatus.textContent = state.dogSeen ? 'พบแล้ว' : 'ยังไม่พบ';
-    itemStatus.textContent = state.itemSeen ? 'พบแล้ว' : 'ยังไม่พบ';
+    document.querySelector('#cat-status').textContent = state.catSeen ? 'พบแล้ว' : 'ยังไม่พบ';
+    document.querySelector('#item-status').textContent = state.itemSeen ? 'พบแล้ว' : 'ยังไม่พบ';
+    document.querySelector('#dog-status').textContent = state.dogSeen ? 'พบแล้ว' : 'ยังไม่พบ';
 
-    if (nextPowered !== powered) {
-        powered = nextPowered;
-        powerRing.setAttribute('visible', powered);
-        message.classList.toggle('powered', powered);
+    setPower('cat', shouldPowerCat());
+    setPower('dog', shouldPowerDog());
+    message.classList.toggle('powered', power.cat || power.dog);
 
-        if (powered) {
-            catMotion.setAttribute('animation__power', {
-                property: 'position',
-                from: '0 0 0',
-                to: '0 0.12 0',
-                dur: 420,
-                dir: 'alternate',
-                loop: true,
-                easing: 'easeInOutSine'
-            });
-        } else {
-            catMotion.removeAttribute('animation__power');
-            catMotion.setAttribute('position', '0 0 0');
-        }
-    }
-
-    if (powered) {
+    if (power.cat && power.dog) {
+        message.textContent = 'พบทั้งสามใบ · แมวและหมาได้พลังแล้ว!';
+    } else if (power.cat) {
         message.textContent = 'แมวได้พลังแล้ว!';
-    } else if (state.catSeen && state.itemSeen && state.dogSeen) {
-        message.textContent = 'พบทั้งสามใบแล้ว · เติม TODO ให้แมวตอบสนอง';
-    } else if (state.catSeen && state.itemSeen) {
-        message.textContent = 'พบทั้งสองใบแล้ว · เติม TODO ให้แมวตอบสนอง';
+    } else if (power.dog) {
+        message.textContent = 'หมาได้พลังแล้ว!';
+    } else if (state.catSeen && state.dogSeen) {
+        message.textContent = 'พบแมวและหมา · ส่องการ์ดปลาเพื่อให้พลัง';
     } else if (state.catSeen) {
-        message.textContent = 'แมวรอไอเท็ม · ขยับการ์ดไอเท็มเข้ากล้อง';
-
+        message.textContent = 'แมวรอไอเท็ม · ขยับการ์ดปลาเข้ากล้อง';
     } else if (state.dogSeen) {
-        message.textContent = 'พบไอเท็มหมา · ขยับการ์ดแมวเข้ากล้อง';
+        message.textContent = 'หมารอไอเท็ม · ขยับการ์ดปลาเข้ากล้อง';
     } else if (state.itemSeen) {
-        message.textContent = 'พบไอเท็ม · ขยับการ์ดแมวเข้ากล้อง';
+        message.textContent = 'พบไอเท็ม · ส่องการ์ดแมวหรือหมา';
     } else {
-        message.textContent = 'ส่องการ์ดแมวหรือการ์ดไอเท็ม';
+        message.textContent = 'ส่องการ์ดแมว หมา หรือการ์ดปลา';
     }
 }
 
-// key ระบุว่าจะอัปเดต catSeen หรือ itemSeen ตามการ์ดที่ส่งเข้ามา
 function watchTarget(target, key) {
-    // พบการ์ดใบนี้ ให้ตั้งสถานะเป็น true แล้วตรวจเงื่อนไขทั้งคู่อีกครั้ง
     target.addEventListener('targetFound', () => {
         state[key] = true;
         render();
     });
-    // ติดตามการ์ดใบนี้ไม่ได้แล้ว ให้ตั้งสถานะเป็น false แล้วอัปเดตหน้าจอและพลังของแมว
     target.addEventListener('targetLost', () => {
         state[key] = false;
         render();
     });
-
 }
 
-watchTarget(catTarget, 'catSeen');
-watchTarget(itemTarget, 'itemSeen');
-watchTarget(dogTarget, 'dogSeen');
+watchTarget(document.querySelector('#cat-target'), 'catSeen');
+watchTarget(document.querySelector('#item-target'), 'itemSeen');
+watchTarget(document.querySelector('#dog-target'), 'dogSeen');
+
 scene.addEventListener('arReady', render);
 scene.addEventListener('arError', () => {
     message.textContent = 'เปิด AR ไม่ได้ · ตรวจสิทธิ์กล้องและพาธไฟล์ .mind';
+    message.classList.remove('powered');
 });
 if (!window.isSecureContext) {
-    message.textContent = 'เปิดผ่านลิงก์ HTTPS ของ GitHub Pages เพื่อใช้กล้อง';
+    message.textContent = 'เปิดผ่าน HTTPS หรือ localhost เพื่อใช้กล้อง';
 }
